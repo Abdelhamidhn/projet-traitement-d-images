@@ -1,11 +1,3 @@
-"""
-Application de bureau autonome (fenêtre externe) — Sujet 3 : Harris, SIFT & ORB
-Groupe G9 : Sabir Ben Daoud, Abdelhamid Hassani, Mohamed Azirar
-
-Lancement direct (y compris avec le bouton ▶ de VS Code) :
-    python app_desktop.py
-"""
-
 import os
 import time
 import tkinter as tk
