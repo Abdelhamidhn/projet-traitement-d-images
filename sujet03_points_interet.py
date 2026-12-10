@@ -1,18 +1,3 @@
-"""
-Sujet 3 — Points d'intérêt et descripteurs (Harris, SIFT, ORB)
-Module : Traitement numérique d'images (2026/2027)
-Groupe G9 : Sabir Ben Daoud, Abdelhamid Hassani, Mohamed Azirar
-Enseignant : Pr. Othmane Farhaoui — FS Errachidia, UMI
-
-Ce script exécute les expérimentations demandées :
-1. Calcul manuel et vérification NumPy de la matrice de structure de Harris sur un bloc 5x5.
-2. Détection de points d'intérêt avec Harris et ORB sur une image réelle.
-3. Appariement (matching) entre deux vues (rotation et changement d'échelle) avec SIFT et ORB
-   et filtrage par le test du rapport de Lowe.
-4. Mesure du nombre de bons appariements et du temps d'exécution selon la transformation.
-5. Illustration des cas d'échec (surface sans texture et motifs répétitifs).
-6. Sauvegarde des figures (Plan B) dans le dossier results_plan_b/.
-"""
 
 import os
 import time
