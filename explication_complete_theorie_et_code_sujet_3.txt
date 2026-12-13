@@ -1,0 +1,293 @@
+================================================================================
+DOSSIER COMPLET : THÉORIE (HARRIS, SIFT, ORB, LOWE), BIBLIOTHÈQUES & CODE
+================================================================================
+Module : Traitement numérique d'images (Licence Informatique Appliquée - S5)
+Enseignant : Pr. Othmane Farhaoui (Université Moulay Ismaïl - FS Errachidia)
+Sujet : N°3 - Points d'intérêt et descripteurs (Harris, SIFT, ORB)
+Groupe attribué : G9 (Sabir Ben Daoud, Abdelhamid Hassani, Mohamed Azirar)
+================================================================================
+
+
+PARTIE 1 : EXPLICATION THÉORIQUE DÉTAILLÉE DES MÉTHODES
+--------------------------------------------------------------------------------
+
+1. NOTIONS FONDAMENTALES : POINT D'INTÉRÊT ET DESCRIPTEUR
+   - Point d'intérêt (Keypoint / Coin) :
+     C'est un point remarquable dans une image où l'information visuelle est
+     concentrée et localisable avec précision (typiquement l'intersection de deux
+     contours, c'est-à-dire un coin). Contrairement à une zone uniforme (mur
+     blanc) ou à un simple bord droit (où l'on peut glisser le long de la ligne
+     sans voir de différence), un coin varie fortement dans TOUTES les directions.
+   - Descripteur (Descriptor) :
+     Une fois le point localisé aux coordonnées (x, y), le descripteur est une
+     "carte d'identité" numérique (un vecteur de nombres ou de bits) calculée à
+     partir des pixels voisins autour de ce point. Il permet de reconnaître ce
+     même point sur une autre image.
+   - Propriétés recherchées :
+     * Répétabilité : Capacité à redétecter exactement les mêmes points sur deux
+       images différentes de la même scène.
+     * Invariance : Le descripteur doit rester identique même si l'image subit :
+       - une rotation (appareil incliné),
+       - un changement d'échelle (zoom avant/arrière),
+       - un changement de luminosité / contraste,
+       - un léger changement de point de vue (perspective).
+
+
+2. LE DÉTECTEUR DE HARRIS (1988) — Détection de coins par matrice de structure
+   - Idée intuitive :
+     On place une petite fenêtre (ex: 3x3 ou 5x5) sur l'image et on la déplace
+     légèrement de (u, v) pixels. On observe la variation d'intensité E(u, v) :
+     * Zone uniforme (plate) : Déplacer la fenêtre dans n'importe quelle
+       direction ne change rien -> E(u, v) ≈ 0.
+     * Contour (arête) : Déplacer le long du contour ne change rien, déplacer
+       perpendiculairement change fortement -> variation dans 1 seule direction.
+     * Coin : Déplacer dans N'IMPORTE QUELLE direction provoque un grand
+       changement d'intensité -> variation forte dans les 2 directions !
+
+   - Étapes mathématiques (à expliquer simplement à l'oral) :
+     Étape A : Calcul des gradients horizontaux (Ix) et verticaux (Iy) de
+               l'image (via convolution avec des noyaux comme Sobel, vus au
+               Chapitre 2 du cours).
+     Étape B : Construction de la matrice de structure M (matrice symétrique 2x2)
+               sommée sur une fenêtre pondérée w(x, y) (souvent gaussienne) :
+
+                   M = Σ w(x, y) * [  Ix²     Ix*Iy ]
+                                   [ Ix*Iy     Iy²  ]
+
+     Étape C : Analyse des valeurs propres (λ1, λ2) de M :
+               * λ1 et λ2 petits  -> Zone plate (uniforme).
+               * λ1 >> λ2 (ou inversement) -> Contour (bord).
+               * λ1 et λ2 grands et proches -> COIN !
+     Étape D : Calcul de la réponse en coin R (pour éviter le calcul coûteux
+               des valeurs propres) :
+
+                   R = det(M) - k * (trace(M))²
+
+               où :
+               - det(M) = λ1 * λ2 = (Σ Ix²)(Σ Iy²) - (Σ Ix*Iy)²
+               - trace(M) = λ1 + λ2 = Σ Ix² + Σ Iy²
+               - k est une constante empirique (généralement k ∈ [0.04 ; 0.06]).
+
+   - Interprétation de la valeur R :
+     * |R| est petit       -> Zone uniforme.
+     * R < 0 (très négatif)-> Contour.
+     * R > 0 (très grand)  -> COIN DÉTECTÉ !
+
+   - Limites de Harris :
+     * Invariant à la rotation et aux changements additifs de luminosité.
+     * NON invariant à l'échelle (si on zoome fort sur un coin, il devient un
+       bord arrondi et Harris ne le reconnaît plus).
+     * Harris est uniquement un DÉTECTEUR (il ne produit pas de descripteur).
+
+
+3. LA MÉTHODE SIFT (Scale-Invariant Feature Transform - David Lowe, 2004)
+   SIFT résout le problème majeur de Harris : l'invariance à l'échelle. Il est
+   à la fois un détecteur ET un descripteur très robuste.
+
+   - Les 4 étapes clés de SIFT :
+     Étape 1 : Détection des extrema dans l'espace-échelle (Invariance au zoom)
+               Pour trouver les points quelle que soit la distance de l'objet,
+               SIFT construit une pyramide d'images réduites (octaves) et les
+               floute progressivement avec plusieurs filtres gaussiens G(x,y,σ).
+               Il calcule ensuite la Différence de Gaussiennes (DoG) :
+               D(x, y, σ) = L(x, y, kσ) - L(x, y, σ).
+               Un pixel est candidat s'il est un maximum ou minimum local parmi
+               ses 26 voisins (8 voisins sur la même image + 9 sur l'image du
+               dessus + 9 sur l'image du dessous dans l'échelle).
+
+     Étape 2 : Localisation précise et filtrage des points instables
+               On affine la position du point par interpolation (développement de
+               Taylor) et on élimine :
+               - les points à faible contraste (sensibles au bruit),
+               - les points situés sur des contours droits (via le rapport des
+                 courbures principales, même idée que Harris).
+
+     Étape 3 : Attribution d'une orientation principale (Invariance à la rotation)
+               Autour du point clé, on calcule la norme et l'angle du gradient
+               pour chaque pixel voisin. On construit un histogramme des
+               orientations sur 360° (divisé en 36 classes de 10°).
+               Le pic le plus haut de l'histogramme donne l'ORIENTATION
+               PRINCIPALE du point. Tous les calculs suivants se feront par
+               rapport à cet angle -> le point devient invariant à la rotation !
+
+     Étape 4 : Construction du descripteur SIFT (128 dimensions)
+               On prend une fenêtre 16x16 autour du point (alignée sur son
+               orientation principale), qu'on découpe en 4x4 = 16 sous-blocs de
+               4x4 pixels. Dans chaque sous-bloc, on calcule un histogramme de
+               gradients à 8 directions.
+               Total : 16 sous-blocs × 8 directions = un vecteur de 128 valeurs
+               réelles (flottantes), normalisé pour résister à l'éclairage.
+
+
+4. LA MÉTHODE ORB (Oriented FAST and Rotated BRIEF - Rublee et al., 2011)
+   - Pourquoi ORB a été inventé ?
+     SIFT est extrêmement précis et robuste, mais il est lent (lourd en calcul
+     flottant) et était protégé par un brevet jusqu'en 2020. ORB a été conçu
+     comme une alternative libre, ultra-rapide et adaptée au temps réel (mobile,
+     drones, robotique).
+
+   - Fonctionnement en 2 briques :
+     1) Détecteur oFAST (Oriented FAST) :
+        - FAST (Features from Accelerated Segment Test) : Examine un cercle de
+          16 pixels autour d'un pixel candidat p. Si au moins N pixels contigus
+          (ex: 9 ou 12) sont tous nettement plus clairs ou tous nettement plus
+          sombres que p, alors p est un coin. C'est extrêmement rapide car il
+          n'y a aucun calcul de dérivée !
+        - Ajout de l'échelle et de l'orientation : ORB applique FAST sur une
+          pyramide d'images (multi-échelle) et calcule l'orientation du coin
+          grâce au centroïde d'intensité (moments géométriques du patch).
+     2) Descripteur rBRIEF (Rotated BRIEF) :
+        - BRIEF est un descripteur BINAIRE (composé uniquement de 0 et de 1).
+        - Au lieu de calculer des histogrammes complexes, il choisit 256 paires
+          de pixels (p_i, q_i) autour du point clé (orientées selon l'angle
+          trouvé par oFAST) et fait un simple test de comparaison :
+            bit_i = 1 si Intensité(p_i) < Intensité(q_i), sinon 0.
+        - Résultat : Un vecteur binaire de 256 bits (soit seulement 32 octets,
+          contre 512 octets pour SIFT !).
+
+
+5. APPARIEMENT (MATCHING) ET TEST DU RAPPORT DE LOWE
+   - Comment comparer deux descripteurs d1 (image 1) et d2 (image 2) ?
+     * Pour SIFT (vecteurs réels de 128 floats) : On utilise la DISTANCE
+       EUCLIDIENNE (Norme L2) :  d(A, B) = √( Σ (Ai - Bi)² ).
+     * Pour ORB (chaînes binaires de 256 bits) : On utilise la DISTANCE DE
+       HAMMING, qui compte simplement le nombre de bits différents entre les
+       deux vecteurs via l'opération logique XOR (`A ^ B`). Sur un processeur
+       moderne, cela s'exécute en quelques cycles d'horloge !
+
+   - Pourquoi et comment fonctionne le Test du rapport de Lowe (Ratio Test) ?
+     * Problème : Un appariement naïf associe chaque point de l'image 1 au
+       point le plus proche dans l'image 2. Mais si un point de l'image 1 n'a
+       pas de correspondant (occultation, hors champ), il sera quand même relié
+       au point le moins éloigné -> faux positif !
+     * Solution de David Lowe : Pour chaque point clé de l'image 1, on cherche
+       les DEUX meilleurs candidats dans l'image 2 :
+       - m : le plus proche voisin (distance d1)
+       - n : le deuxième plus proche voisin (distance d2)
+     * Règle de décision :
+       On accepte la correspondance uniquement si :  d1 / d2 < seuil (ex: 0.75).
+       - Si d1 << d2 (ex: d1 = 20, d2 = 150 -> ratio = 0.13 < 0.75) : le point
+         est unique et très distinctif -> BON APPARIEMENT.
+       - Si d1 ≈ d2 (ex: d1 = 80, d2 = 85 -> ratio = 0.94 > 0.75) : il y a
+         ambiguïté (ex: deux fenêtres identiques d'un immeuble) -> REJETÉ !
+
+
+================================================================================
+PARTIE 2 : RÔLE DÉTAILLÉ DE CHAQUE BIBLIOTHÈQUE PYTHON
+================================================================================
+
+1. OpenCV (`import cv2`) — Bibliothèque principale de vision par ordinateur
+   - Rôle global : Fournit toutes les fonctions optimisées en C++ pour lire les
+     images, détecter les points clés, calculer les descripteurs, appliquer des
+     transformations géométriques et réaliser l'appariement.
+   - Fonctions précises utilisées :
+     * `cv2.imread(chemin)` : Charge l'image depuis le disque sous forme de
+       matrice NumPy au format BGR (Bleu, Vert, Rouge).
+     * `cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)` : Convertit l'image couleur en
+       niveaux de gris (1 seul canal), format requis par les détecteurs.
+     * `cv2.cornerHarris(gray_float, blockSize, ksize, k)` : Implémente
+       l'algorithme de Harris. `blockSize` est la taille du voisinage pour la
+       matrice M, `ksize` est la taille du noyau Sobel pour les gradients, et
+       `k` est le paramètre libre de Harris (ex: 0.04).
+     * `cv2.SIFT_create()` : Crée l'objet détecteur/descripteur SIFT.
+     * `cv2.ORB_create(nfeatures=500)` : Crée l'objet détecteur/descripteur ORB
+       en limitant le nombre maximal de points retenus (ex: 500 meilleurs).
+     * `algo.detectAndCompute(gray, None)` : Exécute en une seule passe la
+       détection des points clés (`keypoints`) et le calcul de leurs
+       descripteurs (`descriptors`).
+     * `cv2.BFMatcher(normType)` : Crée un appariement par force brute
+       (*Brute-Force Matcher*) qui compare tous les descripteurs de l'image 1
+       à ceux de l'image 2 en utilisant `cv2.NORM_L2` (SIFT) ou
+       `cv2.NORM_HAMMING` (ORB).
+     * `bf.knnMatch(des1, des2, k=2)` : Retourne les 2 plus proches voisins
+       pour chaque descripteur afin d'appliquer le test de Lowe.
+     * `cv2.getRotationMatrix2D(centre, angle, echelle)` et `cv2.warpAffine()` :
+       Génèrent les transformations géométriques (rotation + zoom) pour tester
+       la robustesse des algorithmes.
+     * `cv2.drawKeypoints()` et `cv2.drawMatches()` : Dessinent visuellement les
+       points détectés et les lignes reliant les paires appariées.
+
+2. NumPy (`import numpy as np`) — Calcul scientifique et manipulation de matrices
+   - Rôle global : Gère les tableaux multidimensionnels (`ndarray`) qui
+     représentent les images numériques en mémoire.
+   - Utilisations précises :
+     * `np.float32(gray)` : Convertit la matrice d'entiers 8 bits (`uint8`) en
+       flottants 32 bits, exigence stricte de `cv2.cornerHarris`.
+     * Seuillage booléen : `img_harris[dst > 0.01 * dst.max()] = [255, 0, 0]`
+       pour localiser et colorer uniquement les pixels où la réponse R est
+       forte.
+     * Implémentation manuelle de l'exemple pédagogique sur matrice 5x5
+       (produits matriciels, déterminant `np.linalg.det`, trace `np.trace`).
+
+3. Matplotlib (`import matplotlib.pyplot as plt`) — Visualisation et graphiques
+   - Rôle global : Permet d'afficher proprement les images dans le notebook ou
+     le script, de créer des grilles comparatives et de tracer les courbes
+     d'analyse expérimentale.
+   - Utilisations précises :
+     * `plt.subplots(1, 2)` : Affiche côte à côte deux résultats (ex: Harris vs
+       ORB, ou SIFT vs ORB).
+     * `plt.plot(...)` : Trace l'évolution du nombre de bons appariements en
+       fonction de l'angle de rotation (0° à 180°) et de l'échelle (0.5x à 2x).
+     * `plt.savefig('figure.png', dpi=300)` : Exporte les graphiques en haute
+       résolution pour vos diapositives et votre Plan B.
+
+4. Time (`import time`) — Mesure des performances temporelles
+   - Rôle global : Bibliothèque standard Python permettant de mesurer la durée
+     exacte d'exécution d'un bloc de code avec `time.perf_counter()`.
+   - Utilisation précise : Mesurer en millisecondes (ms) le temps mis par SIFT
+     et ORB pour détecter et apparier les points, afin de démontrer
+     expérimentalement la supériorité d'ORB en vitesse.
+
+
+================================================================================
+PARTIE 3 : CE QUE FAIT CHAQUE ÉTAPE DU PROGRAMME PYTHON
+================================================================================
+
+Votre code d'expérimentation est structuré en 6 étapes progressives :
+
+- ÉTAPE 1 : Chargement et préparation des données
+  Ce qu'elle fait : Lit l'image de référence (`objet_ref.jpg`), convertit ses
+  canaux de BGR vers RGB (pour un affichage correct dans Matplotlib) et génère
+  sa version en niveaux de gris (`gray`).
+
+- ÉTAPE 2 : Détection comparative des points d'intérêt (Harris vs ORB)
+  Ce qu'elle fait :
+  * Applique `cv2.cornerHarris` sur `gray` (converti en `float32`), dilate
+    légèrement la carte de réponse R pour élargir les points visibles, et
+    marque en rouge les coins dépassant 1% de la réponse maximale.
+  * Applique `orb.detect` sur `gray` et dessine les points clés avec des
+    cercles proportionnels à leur échelle et un rayon indiquant leur angle.
+  * Affiche les deux images côte à côte pour montrer que Harris détecte des
+    coins bruts tandis qu'ORB extrait des points structurés multi-échelles.
+
+- ÉTAPE 3 : Génération d'une vue transformée (Rotation + Échelle)
+  Ce qu'elle fait : Applique une matrice de transformation affine à l'image de
+  référence (par exemple : rotation de 45° et réduction d'échelle de 0.8x) pour
+  simuler une photo prise sous un autre angle et à une autre distance.
+
+- ÉTAPE 4 : Extraction des descripteurs et appariement (Test de Lowe)
+  Ce qu'elle fait :
+  * Exécute `detectAndCompute` sur l'image 1 et l'image 2 avec SIFT puis ORB.
+  * Lance `bf.knnMatch(des1, des2, k=2)` avec `NORM_L2` (SIFT) et
+    `NORM_HAMMING` (ORB).
+  * Filtre les correspondances avec la boucle :
+    `if m.distance < 0.75 * n.distance: bons_appariements.append(m)`
+  * Trace les lignes vertes reliant les points identiques entre les deux vues
+    grâce à `cv2.drawMatches`.
+
+- ÉTAPE 5 : Étude paramétrique (Variation de l'angle et de l'échelle)
+  Ce qu'elle fait :
+  * Fait varier automatiquement l'angle de rotation : [0°, 30°, 60°, 90°, 135°, 180°].
+  * Fait varier automatiquement le facteur d'échelle : [0.5x, 0.75x, 1.0x, 1.25x, 1.5x, 2.0x].
+  * Enregistre à chaque test le nombre de bons appariements et le temps de
+    calcul (en ms) pour SIFT et ORB, affiche un tableau récapitulatif et trace
+    les courbes de robustesse.
+
+- ÉTAPE 6 : Illustration des cas d'échec (Analyse critique)
+  Ce qu'elle fait :
+  * Teste SIFT et ORB sur une image sans texture (ex: mur blanc / ciel) ->
+    affiche 0 point détecté (absence de gradient).
+  * Teste SIFT et ORB sur une image à motifs répétitifs (ex: grille ou façade
+    d'immeuble) -> montre que le test de Lowe élimine presque tous les points
+    (car d1 ≈ d2) ou produit des croisements erronés.
+================================================================================

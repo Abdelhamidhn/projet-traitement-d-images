@@ -1,0 +1,199 @@
+================================================================================
+GUIDE DÉTAILLÉ DU PROJET : POINTS D'INTÉRÊT ET DESCRIPTEURS (HARRIS, SIFT, ORB)
+================================================================================
+Module : Traitement numérique d'images (Licence Informatique Appliquée - S5)
+Enseignant : Pr. Othmane Farhaoui (Université Moulay Ismaïl - FS Errachidia)
+Sujet : N°3 - Points d'intérêt et descripteurs (Harris, SIFT, ORB)
+Groupe attribué : G9 (Sabir Ben Daoud, Abdelhamid Hassani, Mohamed Azirar)
+================================================================================
+
+
+1. ARBORESCENCE COMPLÈTE DU PROJET
+--------------------------------------------------------------------------------
+Avant la date limite, vous devez préparer deux éléments :
+A) Un dépôt GitHub public contenant votre code et vos ressources.
+B) Une archive compressée (.zip) à remettre à l'enseignant.
+
+Voici la structure recommandée pour votre dossier de travail :
+
+BenDaoud_Hassani_Azirar_Sujet03/
+│
+├── code/
+│   ├── experimentation_points_interet.ipynb   (Notebook Jupyter principal commenté)
+│   └── experimentation_points_interet.py      (Script Python équivalent exécutable)
+│
+├── images/
+│   ├── objet_ref.jpg                          (Image de référence texturée, légère < 1 Mo)
+│   ├── objet_vue2.jpg                         (Deuxième vue réelle avec angle/échelle différents)
+│   ├── surface_unie.jpg                       (Image sans texture pour test d'échec)
+│   └── motif_repetitif.jpg                    (Immeuble/échiquier pour test d'échec)
+│
+├── plan_B_resultats/
+│   ├── fig1_detection_harris_orb.png          (Sauvegarde haute qualité des détections)
+│   ├── fig2_matching_rotation_echelle.png     (Sauvegarde des correspondances Lowe)
+│   ├── fig3_courbe_robustesse.png             (Graphique des bons appariements)
+│   └── demo_video.mp4                         (Courte vidéo de secours de l'exécution)
+│
+├── presentation/
+│   ├── Presentation_Sujet03_G9.pdf            (Support PDF OBLIGATOIRE)
+│   └── Presentation_Sujet03_G9.pptx           (Fichier source modifiable : PowerPoint/Beamer)
+│
+├── README.md                                  (Documentation du dépôt GitHub)
+├── README_Livrable.pdf                        (Version 1 page max pour l'archive ZIP)
+├── references.txt                             (Liste des références bibliographiques fiables)
+└── requirements.txt                           (Liste des bibliothèques Python à installer)
+
+
+2. EXPLICATION DÉTAILLÉE DE CHAQUE FICHIER À FOURNIR
+--------------------------------------------------------------------------------
+
+A. Les fichiers de code (.ipynb et .py)
+   - Rôle : C'est le cœur technique de votre démonstration. Il doit être propre,
+     structuré, abondamment commenté en français et exécutable sans erreur.
+   - Contenu obligatoire pour le Sujet 3 :
+     1) Chargement des images et conversion en niveaux de gris.
+     2) Détection des coins avec Harris (cv2.cornerHarris) et affichage des points
+        détectés en rouge sur l'image.
+     3) Détection et extraction des descripteurs avec ORB (cv2.ORB_create) et
+        SIFT (cv2.SIFT_create).
+     4) Appariement (Matching) entre deux vues d'un même objet à l'aide de
+        cv2.BFMatcher() et filtrage des faux positifs par le test du rapport
+        de Lowe (ratio < 0.75).
+     5) Boucle d'expérimentation faisant varier l'angle de rotation (ex: 0°, 30°,
+        60°, 90°, 180°) et le facteur d'échelle (ex: 0.5x, 0.75x, 1.5x, 2.0x)
+        pour mesurer quantitativement :
+        - Le nombre de bons appariements conservés.
+        - Le temps d'exécution en millisecondes (ms).
+     6) Test des cas d'échec sur une surface uniforme (mur blanc) et sur une
+        image à motifs répétitifs.
+
+B. Le dossier images/
+   - Rôle : Contenir les images d'essai utilisées par votre code pour que le
+     correcteur puisse relancer votre programme immédiatement.
+   - Contraintes : Images légères (redimensionnées autour de 800x600 pixels pour
+     un calcul rapide), libres de droits et sans données personnelles/confidentielles.
+
+C. Le fichier requirements.txt
+   - Rôle : Permettre à n'importe quel utilisateur (ou à l'enseignant) d'installer
+     exactement les bibliothèques nécessaires en une seule commande :
+     `pip install -r requirements.txt`
+   - Contenu exact à mettre dans ce fichier :
+     opencv-python>=4.8.0
+     numpy>=1.24.0
+     matplotlib>=3.7.0
+     jupyter>=1.0.0
+
+D. Le fichier README (README.md sur GitHub et 1 page max dans le ZIP)
+   - Rôle : Présenter la carte d'identité du projet.
+   - Sections obligatoires :
+     1) Titre du projet et numéro du sujet (Sujet 3).
+     2) Noms et prénoms des membres du groupe G9 (Sabir Ben Daoud, Abdelhamid
+        Hassani, Mohamed Azirar) + encadrant (Pr. Othmane Farhaoui).
+     3) Objectif du projet (résumé en 3-4 lignes de la problématique).
+     4) Instructions d'installation (`pip install -r requirements.txt`).
+     5) Commandes pour exécuter le script ou ouvrir le notebook.
+     6) Aperçu des résultats (captures d'écran intégrées dans le README.md GitHub).
+     7) Sources principales utilisées.
+
+E. Le fichier de références (references.txt ou .pdf)
+   - Rôle : Prouver la rigueur scientifique de votre exposé.
+   - Minimum exigé : 3 sources fiables. Voici les 5 références idéales pour votre sujet :
+     1) Cours de Traitement Numérique d'Images, Pr. Othmane Farhaoui, FS Errachidia (2026/2027).
+     2) Harris, C., & Stephens, M. (1988). "A Combined Corner and Edge Detector".
+        Proceedings of the 4th Alvey Vision Conference, pp. 147-151.
+     3) Lowe, D. G. (2004). "Distinctive Image Features from Scale-Invariant Keypoints".
+        International Journal of Computer Vision (IJCV), 60(2), 91-110.
+     4) Rublee, E., Rabaud, V., Konolige, K., & Bradski, G. (2011). "ORB: An efficient
+        alternative to SIFT or SURF". IEEE International Conference on Computer Vision (ICCV).
+     5) Documentation officielle OpenCV (Feature Detection and Description) :
+        https://docs.opencv.org/4.x/db/d27/tutorial_py_table_of_contents_feature2d.html
+
+F. Le support de présentation (PDF + fichier source)
+   - Rôle : Votre support visuel le jour de la soutenance.
+   - Règles strictes :
+     * Le format PDF est OBLIGATOIRE, accompagné du fichier source (.pptx, .tex, etc.).
+     * Doit suivre les 5 étapes pédagogiques : Problématique -> Principe ->
+       Illustration (matrice 5x5) -> Expérimentation -> Analyse critique.
+     * Le lien complet vers votre dépôt GitHub DOIT être affiché clairement sur
+       la diapositive de démonstration.
+
+G. Le Plan B (dossier plan_B_resultats/)
+   - Rôle : Sécuriser votre note le jour de l'oral. Si l'ordinateur de la salle
+     ne lance pas Python ou si un bug survient en direct, vous basculez sur vos
+     figures haute résolution enregistrées ou votre courte vidéo de démonstration.
+
+
+3. LES BIBLIOTHÈQUES PYTHON UTILISÉES ET LEURS FONCTIONS CLÉS
+--------------------------------------------------------------------------------
+
+1) OpenCV (`import cv2`)
+   - Rôle : Bibliothèque centrale de vision par ordinateur en temps réel.
+   - Fonctions indispensables pour le Sujet 3 :
+     * `cv2.imread()` / `cv2.cvtColor(..., cv2.COLOR_BGR2GRAY)` : Lecture et passage en gris.
+     * `cv2.cornerHarris(gray, blockSize, ksize, k)` : Calcul de la réponse en coin R
+       de Harris pour chaque pixel.
+     * `cv2.SIFT_create()` : Initialise le détecteur/descripteur SIFT (vecteurs de 128 floats).
+     * `cv2.ORB_create(nfeatures=500)` : Initialise le détecteur/descripteur ORB
+       (FAST + BRIEF binaire de 256 bits).
+     * `detector.detectAndCompute(gray, None)` : Trouve les points clés (keypoints) et
+       calcule leurs descripteurs en une seule étape.
+     * `cv2.BFMatcher(cv2.NORM_L2)` : Appariement par force brute avec distance euclidienne
+       (obligatoire pour SIFT).
+     * `cv2.BFMatcher(cv2.NORM_HAMMING)` : Appariement par distance de Hamming via XOR
+       (obligatoire pour ORB).
+     * `bf.knnMatch(des1, des2, k=2)` : Renvoie les 2 meilleurs candidats pour chaque
+       point afin d'appliquer le test du rapport de Lowe (`m.distance < 0.75 * n.distance`).
+     * `cv2.drawMatches(...)` : Génère l'image côte à côte reliée par des lignes colorées
+       montrant les appariements validés.
+     * `cv2.getRotationMatrix2D()` et `cv2.warpAffine()` : Appliquent des rotations et
+       changements d'échelle précis pour vos tests paramétriques.
+
+2) NumPy (`import numpy as np`)
+   - Rôle : Calcul matriciel et manipulation des tableaux multidimensionnels.
+   - Utilisation dans le projet :
+     * Représenter la matrice 5x5 de votre illustration pédagogique et calculer ses
+       gradients (Ix, Iy), sa matrice de structure M et sa réponse R = det(M) - k*trace(M)^2.
+     * Seuiller la carte de réponse de Harris (`dst > 0.01 * dst.max()`).
+     * Manipuler les coordonnées des points clés et calculer des statistiques (moyennes,
+       pourcentages de correspondances).
+
+3) Matplotlib (`import matplotlib.pyplot as plt`)
+   - Rôle : Visualisation scientifique et création de graphiques.
+   - Utilisation dans le projet :
+     * Afficher les comparaisons visuelles côte à côte (`plt.subplots`).
+     * Tracer les courbes d'évolution du nombre de bons appariements en fonction de
+       l'angle de rotation ou du facteur d'échelle.
+     * Sauvegarder automatiquement les figures en haute définition (`plt.savefig(..., dpi=300)`)
+       pour votre présentation et votre Plan B.
+
+4) Time (`import time` - bibliothèque standard Python, rien à installer)
+   - Rôle : Mesurer précisément la vitesse d'exécution (`t0 = time.perf_counter()`).
+   - Utilisation dans le projet : Prouver expérimentalement dans votre tableau comparatif
+     qu'ORB est beaucoup plus rapide que SIFT (souvent 10x à 50x plus rapide).
+
+
+4. PROCÉDURE DE PUBLICATION SUR GITHUB (COMMANDES EXACTES)
+--------------------------------------------------------------------------------
+Attention : Les commits font foi ! Ne modifiez plus le dépôt après la date limite.
+
+Étape 1 : Créer un nouveau dépôt vide sur GitHub (ex: `TNI-Sujet03-Harris-SIFT-ORB`).
+Étape 2 : Ouvrir un terminal dans votre dossier local et exécuter :
+
+    git init
+    git add .
+    git commit -m "Version finale : code, images, README et requirements (Groupe G9)"
+    git branch -M main
+    git remote add origin https://github.com/VOTRE_COMPTE/TNI-Sujet03-Harris-SIFT-ORB.git
+    git push -u origin main
+
+
+5. CHECK-LIST FINALE AVANT REMISE DU DOSSIER ZIP
+--------------------------------------------------------------------------------
+[ ] Le fichier ZIP se nomme bien `BenDaoud_Hassani_Azirar_Sujet03.zip`.
+[ ] Le support de présentation est présent en format PDF ET en format source.
+[ ] Le lien GitHub est cliquable et visible sur la diapositive de démonstration.
+[ ] Le README dans le ZIP fait au maximum 1 page.
+[ ] La liste des références contient au moins 3 sources fiables.
+[ ] Le code sur GitHub tourne de haut en bas sans erreur avec les images fournies.
+[ ] Les captures d'écran du Plan B sont prêtes sur une clé USB / ordinateur.
+================================================================================
