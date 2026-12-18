@@ -1,0 +1,15 @@
+utilisation des methode fournies dans le cours : acquisition, pretraitement, filtrage, segmentation[l'utilisation de (harris, sift et orb)], l'Analyse après prendre la décision
+
+{Tout est inclus dans la presentation:
+la detection des coins:
+c'est quoi une image
+pourquoi la detection
+computer vision 
+fonctionnement theorique simplifié de harris + un petit programme 
+fonctionnement theorique simplifié de sift + un petit programme
+fonctionnement theorique simplifié de orb + un petit programme }
+
+groupement de tous ces methodes dans un fichier .ipynb
+
+creation du rapport et dans ce rapport on aura les detailles de la theorie de ces methodes (harris, sift et orb) 
+
